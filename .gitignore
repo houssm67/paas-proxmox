@@ -1,0 +1,11 @@
+.env
+state.json
+state.tmp
+deployments/
+__pycache__/
+*.pyc
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars.json
+.terraform-plugins/

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaaS privée</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1c2330; --muted: #66707f;
+    --border: #dfe3ea; --accent: #2457d6; --danger: #c62f2f;
+    --ok: #1d8a4b; --warn: #b7791f; --code: #101520;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b2029; --text: #e6e9ef; --muted: #8b94a5;
+      --border: #2b3242; --accent: #6f9bff; --danger: #ff6b6b;
+      --ok: #4cc27f; --warn: #e0b04c; --code: #0b0e14;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 16px 4px; max-width: 1000px; margin: auto; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1000px; margin: auto; padding: 16px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+  input, select { padding: 9px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font: inherit; }
+  button { padding: 9px 14px; border-radius: 7px; border: 0; background: var(--accent);
+    color: #fff; font: inherit; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+  button.danger { background: var(--danger); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .span-all { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .errors { color: var(--danger); font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; }
+  .table-wrap { overflow-x: auto; }
+  .badge { padding: 2px 9px; border-radius: 99px; font-size: .78rem; border: 1px solid currentColor; white-space: nowrap; }
+  .online { color: var(--ok); } .failed { color: var(--danger); }
+  .pending, .deploying, .destroying { color: var(--warn); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button { padding: 5px 10px; font-size: .82rem; }
+  pre { background: var(--code); color: #d6dbe6; padding: 12px; border-radius: 8px; overflow: auto;
+    max-height: 340px; font-size: .78rem; margin: 0; white-space: pre-wrap; }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>PaaS privée</h1>
+  <p>Déployez une application depuis GitHub sur Proxmox, sans administrer de serveur.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Nouveau déploiement</h2>
+    <form id="form">
+      <label>Nom de l'application
+        <input name="name" placeholder="mon-app" required minlength="3" maxlength="32"></label>
+      <label>Type de machine
+        <select name="machine_type">
+          <option value="lxc">Conteneur LXC (rapide)</option>
+          <option value="vm">Machine virtuelle (isolation forte)</option>
+        </select></label>
+      <label>Framework
+        <select name="framework">
+          <option value="flask">Flask</option>
+          <option value="django">Django</option>
+          <option value="nodejs">Node.js</option>
+          <option value="laravel">Laravel</option>
+          <option value="static">Site statique</option>
+        </select></label>
+      <label>Taille
+        <select name="size">
+          <option value="small">Petite (1 CPU, 1 Go, 8 Go)</option>
+          <option value="medium">Moyenne (2 CPU, 2 Go, 16 Go)</option>
+          <option value="large">Grande (4 CPU, 4 Go, 32 Go)</option>
+        </select></label>
+      <label>Dépôt GitHub
+        <input name="github_url" type="url" placeholder="https://github.com/utilisateur/projet" required></label>
+      <label>Branche
+        <input name="branch" value="main"></label>
+      <div class="span-all">
+        <button type="submit" id="submit">Déployer</button>
+        <span class="errors" id="errors" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Applications</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Statut</th><th>Adresse</th><th>Machine</th><th>Framework</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="empty" hidden>Aucune application déployée.</p>
+  </section>
+
+  <section class="card" id="logcard" hidden>
+    <h2>Journal : <span id="logname"></span></h2>
+    <pre id="logs"></pre>
+  </section>
+</main>
+
+<script>
+const LABELS = { pending: "en attente", deploying: "déploiement", online: "en ligne",
+                 failed: "échec", destroying: "suppression" };
+const $ = id => document.getElementById(id);
+let currentLog = null;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+async function refresh() {
+  try {
+    const deps = await (await fetch("/api/deployments")).json();
+    const rows = $("rows");
+    rows.replaceChildren();
+    $("empty").hidden = deps.length > 0;
+    for (const d of deps) {
+      const tr = el("tr");
+      tr.append(el("td", d.name));
+      const st = el("td");
+      st.append(el("span", LABELS[d.status] || d.status, "badge " + d.status));
+      tr.append(st);
+      const addr = el("td");
+      if (d.url) {
+        const a = el("a", d.url); a.href = d.url; a.target = "_blank"; a.rel = "noopener";
+        addr.append(a);
+      } else addr.textContent = d.ip;
+      tr.append(addr);
+      tr.append(el("td", d.machine_type.toUpperCase()));
+      tr.append(el("td", d.framework));
+      const act = el("td", undefined, "actions");
+      const lb = el("button", "Journal", "secondary");
+      lb.onclick = () => { currentLog = d.id; $("logname").textContent = d.name; $("logcard").hidden = false; loadLogs(); };
+      const del = el("button", "Supprimer", "danger");
+      del.disabled = ["deploying", "destroying"].includes(d.status);
+      del.onclick = () => remove(d);
+      act.append(lb, del);
+      tr.append(act);
+      rows.append(tr);
+    }
+    if (currentLog) loadLogs();
+  } catch (e) { /* réseau indisponible : on réessaiera */ }
+}
+
+async function loadLogs() {
+  const r = await fetch(`/api/deployments/${currentLog}/logs`);
+  if (r.ok) $("logs").textContent = (await r.json()).logs || "(journal vide)";
+}
+
+async function remove(d) {
+  if (!confirm(`Supprimer « ${d.name} » ? La machine sera détruite.`)) return;
+  const r = await fetch(`/api/deployments/${d.id}`, { method: "DELETE" });
+  if (!r.ok) alert(((await r.json()).errors || ["Erreur"]).join("\n"));
+  refresh();
+}
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("errors").textContent = "";
+  $("submit").disabled = true;
+  const body = Object.fromEntries(new FormData(ev.target));
+  try {
+    const r = await fetch("/api/deploy", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json();
+    if (!r.ok) $("errors").textContent = (data.errors || ["Erreur"]).join(" ");
+    else { ev.target.reset(); currentLog = data.id; $("logname").textContent = data.name; $("logcard").hidden = false; }
+  } finally { $("submit").disabled = false; }
+  refresh();
+});
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
