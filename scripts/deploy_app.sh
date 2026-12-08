@@ -9,11 +9,13 @@ BRANCH="${3:-main}"
 APP_NAME="${4:?nom manquant}"
 
 APP_DIR="/opt/app"
+# Journal lisible : pas de barres de progression ni de couleurs
+export PIP_PROGRESS_BAR=off PIP_NO_COLOR=1 NO_COLOR=1 npm_config_progress=false
 USER_APP="appuser"
 SERVICE="/etc/systemd/system/app.service"
 NGINX_CONF="/etc/nginx/sites-available/app"
 
-run_as_app() { runuser -u "$USER_APP" -- env HOME="/home/$USER_APP" bash -c "$1"; }
+run_as_app() { runuser -u "$USER_APP" -- env HOME="/home/$USER_APP" PIP_PROGRESS_BAR=off PIP_NO_COLOR=1 NO_COLOR=1 bash -c "$1"; }
 
 echo "[deploy] Récupération du code ($GITHUB_URL @ $BRANCH)"
 rm -rf "$APP_DIR"

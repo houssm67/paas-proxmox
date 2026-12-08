@@ -69,6 +69,7 @@ SIZES = {
 }
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}[a-z0-9]$")
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,60}$")
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")  # codes couleur / curseur des outils
 GITHUB_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?(\.git)?$")
 
 app = Flask(__name__)
@@ -310,7 +311,8 @@ def get_logs(dep_id):
     log_path = WORK_DIR / dep_id / "deploy.log"
     if not log_path.exists():
         return jsonify({"logs": ""})
-    lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    text = ANSI_RE.sub("", log_path.read_text(encoding="utf-8", errors="replace"))
+    lines = text.splitlines()
     return jsonify({"logs": "\n".join(lines[-150:])})
 
 

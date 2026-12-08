@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test PaaS – Flask</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Test PaaS – Flask + SQLite</h1>
+    <p class="meta">Servi par <code>{{ host }}</code> via Gunicorn et Nginx.</p>
+
+    <form method="post" action="{{ url_for('add_message') }}">
+      <input name="author" placeholder="Votre nom" maxlength="40" required>
+      <input name="text" placeholder="Votre message" maxlength="280" required>
+      <button type="submit">Envoyer</button>
+    </form>
+
+    <h2>Livre d'or ({{ messages|length }})</h2>
+    <ul>
+      {% for m in messages %}
+        <li><strong>{{ m.author }}</strong> : {{ m.text }}
+          <span class="meta">{{ m.created_at.strftime('%d/%m/%Y %H:%M') }}</span></li>
+      {% else %}
+        <li class="meta">Aucun message pour l'instant.</li>
+      {% endfor %}
+    </ul>
+
+    <p class="meta">API : <a href="/api/health">/api/health</a> ·
+      <a href="/api/info">/api/info</a> ·
+      <a href="/api/messages">/api/messages</a> ·
+      <a href="/api/compute?n=100000">/api/compute</a></p>
+  </main>
+</body>
+</html>

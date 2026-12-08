@@ -5,6 +5,43 @@ infrastructure Proxmox VE (VM ou conteneur LXC), via une interface web.
 
 Frameworks pris en charge : Django, Flask, Node.js, Laravel, site statique.
 
+![Démo : déploiement d'une application Flask depuis l'interface](docs/images/demo.gif)
+
+*Déploiement réel d'une application Flask + SQLite dans un conteneur LXC : saisie du
+formulaire, suivi du journal Terraform en direct, puis ouverture de l'application (≈ 3 min 40 s,
+accéléré).*
+
+## Fonctionnement
+
+![Architecture de la plateforme](docs/images/architecture.svg)
+
+1. L'utilisateur remplit le formulaire (nom, VM ou LXC, framework, dépôt GitHub, branche, taille).
+2. Le backend Flask valide les champs, réserve une IP libre du pool et prépare un dossier
+   Terraform propre au déploiement.
+3. Terraform crée la VM ou le conteneur via l'API Proxmox.
+4. Terraform se connecte en SSH et exécute `install_framework.sh` puis `deploy_app.sh`,
+   qui clone le dépôt, installe les dépendances, crée le service systemd et configure Nginx.
+5. Le statut passe à « en ligne » et l'interface affiche l'adresse de l'application.
+
+## Captures d'écran
+
+| Tableau de bord | Mode sombre |
+|---|---|
+| ![Tableau de bord](docs/images/dashboard.png) | ![Tableau de bord en mode sombre](docs/images/dashboard-dark.png) |
+
+**Validation des entrées** : nom mal formé, URL non GitHub et tentative d'injection de commande
+dans la branche sont refusés avant tout appel à Terraform.
+
+![Validation des entrées](docs/images/validation.png)
+
+**Journal Terraform** consultable depuis l'interface pendant et après le déploiement :
+
+![Journal d'un déploiement](docs/images/logs.png)
+
+**Application déployée** (exemple [`examples/flask-sqlite`](examples/flask-sqlite)) :
+
+![Application Flask déployée](docs/images/app-flask.png)
+
 ## Structure
 
 ```
@@ -19,6 +56,8 @@ paas/
 ├── scripts/
 │   ├── install_framework.sh  # Installe Nginx + environnement d'exécution
 │   └── deploy_app.sh         # Clone, installe, crée le service systemd, configure Nginx
+├── examples/                 # Applications de test (Flask + SQLite, site statique)
+├── docs/images/              # Captures, démo animée, schéma d'architecture
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -117,7 +156,27 @@ applicatives non gérés, pas de supervision. Voir le rapport pour les perspecti
 - Réseau VMware NAT (VMnet8) : pool `192.168.33.50`–`.99`, passerelle `192.168.33.2`,
   hors de la plage DHCP de VMware (`.128`–`.254`).
 
-## Application de test
+## Exemples et résultats des tests
 
-https://github.com/houssm67/paas-test-flask- : Flask + SQLite (dépendances pip, Gunicorn,
-Nginx, écriture par `appuser`, redémarrage automatique par systemd).
+Le dossier [`examples/`](examples) contient les deux applications utilisées pour valider la
+plateforme. Pour les déployer, copiez un dossier à la racine d'un dépôt GitHub public, puis
+indiquez l'URL de ce dépôt dans le formulaire.
+
+- [`examples/static-site`](examples/static-site) : un simple `index.html` (framework **statique**).
+- [`examples/flask-sqlite`](examples/flask-sqlite) : Flask + SQLite (framework **flask**), plus
+  exigeante : dépendances pip, Gunicorn derrière Nginx, base écrite par `appuser`, API JSON,
+  route `/crash` pour tester le redémarrage automatique.
+
+Résultats mesurés sur un nœud Proxmox de test (2 vCPU, 2 Go de RAM), conteneurs LXC Ubuntu 24.04 :
+
+| Test | Résultat |
+|---|---|
+| Déploiement d'un site statique (LXC) | ✅ en ligne en ≈ 100 s |
+| Déploiement Flask + SQLite (LXC) | ✅ en ligne en 185 à 240 s |
+| Trois applications en parallèle | ✅ IP distinctes (`.50`, `.51`, `.52`) |
+| Entrées invalides (nom, URL non GitHub, branche `main;rm -rf /`) | ✅ refusées (HTTP 400) |
+| Nom déjà utilisé | ✅ refusé (HTTP 409) |
+| Écriture SQLite par l'utilisateur non privilégié `appuser` | ✅ |
+| IP réelle du client transmise par Nginx (`X-Forwarded-For`) | ✅ |
+| Crash de l'application (`/crash`) | ✅ relancée par systemd en ≈ 1 s, données conservées |
+| Suppression | ✅ conteneur détruit dans Proxmox, IP libérée |

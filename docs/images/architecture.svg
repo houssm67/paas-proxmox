@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .zone { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 6 4; }
+      .t { font-size: 15px; font-weight: 600; fill: #0f172a; }
+      .s { font-size: 12px; fill: #475569; }
+      .z { font-size: 12px; font-weight: 600; fill: #64748b; letter-spacing: .5px; }
+      .l { font-size: 11.5px; fill: #334155; }
+      .line { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+      .dash { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect width="960" height="520" fill="#ffffff"/>
+
+  <!-- Zones -->
+  <rect class="zone" x="150" y="20" width="430" height="170" rx="12"/>
+  <text class="z" x="166" y="42">POSTE DE LA PLATEFORME (Windows)</text>
+  <rect class="zone" x="20" y="250" width="920" height="250" rx="12"/>
+  <text class="z" x="44" y="272">HYPERVISEUR PROXMOX VE · réseau 192.168.33.0/24</text>
+
+  <!-- Utilisateur -->
+  <rect class="box" x="20" y="70" width="110" height="80" rx="10"/>
+  <text class="t" x="75" y="104" text-anchor="middle">Utilisateur</text>
+  <text class="s" x="75" y="124" text-anchor="middle">navigateur</text>
+
+  <!-- Flask -->
+  <rect class="box" x="170" y="60" width="190" height="110" rx="10" style="stroke:#2563eb"/>
+  <text class="t" x="265" y="88" text-anchor="middle">Backend Flask</text>
+  <text class="s" x="265" y="110" text-anchor="middle">Interface web + API REST</text>
+  <text class="s" x="265" y="128" text-anchor="middle">validation · pool d'IP</text>
+  <text class="s" x="265" y="146" text-anchor="middle">state.json · 1 thread / déploiement</text>
+
+  <!-- Terraform -->
+  <rect class="box" x="400" y="60" width="160" height="110" rx="10" style="stroke:#7c3aed"/>
+  <text class="t" x="480" y="88" text-anchor="middle">Terraform</text>
+  <text class="s" x="480" y="110" text-anchor="middle">provider bpg/proxmox</text>
+  <text class="s" x="480" y="128" text-anchor="middle">1 dossier + 1 état</text>
+  <text class="s" x="480" y="146" text-anchor="middle">par déploiement</text>
+
+  <!-- GitHub -->
+  <rect class="box" x="790" y="70" width="150" height="80" rx="10"/>
+  <text class="t" x="865" y="104" text-anchor="middle">GitHub</text>
+  <text class="s" x="865" y="124" text-anchor="middle">dépôt public</text>
+
+  <!-- API Proxmox -->
+  <rect class="box" x="40" y="300" width="190" height="80" rx="10" style="stroke:#ea580c"/>
+  <text class="t" x="135" y="334" text-anchor="middle">API Proxmox</text>
+  <text class="s" x="135" y="354" text-anchor="middle">jeton d'API dédié (:8006)</text>
+
+  <!-- Machine déployée -->
+  <rect class="box" x="300" y="290" width="620" height="190" rx="12" style="stroke:#16a34a"/>
+  <text class="t" x="320" y="316">Conteneur LXC ou VM cloud-init (Ubuntu) · IP statique du pool</text>
+  <rect class="box" x="320" y="340" width="150" height="110" rx="8"/>
+  <text class="t" x="395" y="372" text-anchor="middle">Nginx :80</text>
+  <text class="s" x="395" y="392" text-anchor="middle">reverse proxy</text>
+  <text class="s" x="395" y="410" text-anchor="middle">ou fichiers statiques</text>
+  <rect class="box" x="510" y="340" width="190" height="110" rx="8"/>
+  <text class="t" x="605" y="372" text-anchor="middle">Application</text>
+  <text class="s" x="605" y="392" text-anchor="middle">Gunicorn · npm start</text>
+  <text class="s" x="605" y="410" text-anchor="middle">PHP-FPM · statique</text>
+  <text class="s" x="605" y="428" text-anchor="middle">service systemd · appuser</text>
+  <rect class="box" x="740" y="340" width="160" height="110" rx="8"/>
+  <text class="t" x="820" y="372" text-anchor="middle">Scripts</text>
+  <text class="s" x="820" y="392" text-anchor="middle">install_framework.sh</text>
+  <text class="s" x="820" y="410" text-anchor="middle">deploy_app.sh</text>
+
+  <!-- Flèches -->
+  <path class="line" d="M130,110 L166,110"/>
+  <text class="l" x="134" y="100">HTTP</text>
+  <path class="line" d="M360,115 L396,115"/>
+  <text class="l" x="362" y="105">apply</text>
+  <path class="line" d="M440,170 L440,215 L135,215 L135,296"/>
+  <text class="l" x="200" y="208">1 · création VM / LXC (API REST)</text>
+  <path class="line" d="M230,345 L316,345"/>
+  <text class="l" x="236" y="337">2 · crée</text>
+  <path class="line" d="M520,170 L520,230 L820,230 L820,336"/>
+  <text class="l" x="560" y="222">3 · SSH : envoi + exécution des scripts</text>
+  <path class="line dash" d="M865,150 L865,190 L905,190 L905,286"/>
+  <text class="l" x="872" y="178">4 · git clone</text>
+  <path class="line" d="M470,395 L506,395"/>
+  <path class="line dash" d="M30,150 L30,440 L316,440" style="stroke:#16a34a"/>
+  <text class="l" x="44" y="432" style="fill:#16a34a">5 · accès à http://IP</text>
+</svg>
